@@ -43,8 +43,9 @@ import org.tensorflow.lite.examples.classification.ui.RecognitionAdapter
 import org.tensorflow.lite.examples.classification.util.YuvToRgbConverter
 import org.tensorflow.lite.examples.classification.viewmodel.Recognition
 import org.tensorflow.lite.examples.classification.viewmodel.RecognitionListViewModel
+import org.tensorflow.lite.support.image.TensorImage
+import org.tensorflow.lite.examples.classification.ml.FlowerModel
 import java.util.concurrent.Executors
-import kotlin.random.Random
 
 // Constants
 private const val MAX_RESULT_DISPLAY = 3 // Maximum number of results displayed
@@ -74,7 +75,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<PreviewView>(R.id.viewFinder) // Display the preview image from Camera
     }
 
-    // Contains the recognition result. Since  it is a viewModel, it will survive screen rotations
+    // Contains the recognition result. Since it is a viewModel, it will survive screen rotations
     private val recogViewModel: RecognitionListViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -207,32 +208,40 @@ class MainActivity : AppCompatActivity() {
         ImageAnalysis.Analyzer {
 
         // TODO 1: Add class variable TensorFlow Lite Model
-        // Initializing the flowerModel by lazy so that it runs in the same thread when the process
-        // method is called.
+        // Initializing the flowerModel
+        private val flowerModel = FlowerModel.newInstance(ctx)
 
-        // TODO 6. Optional GPU acceleration
-
+        // TODO 6. Optional GPU acceleration (optional - can be added later)
 
         override fun analyze(imageProxy: ImageProxy) {
 
             val items = mutableListOf<Recognition>()
 
             // TODO 2: Convert Image to Bitmap then to TensorImage
+            val tfImage = TensorImage.fromBitmap(toBitmap(imageProxy)!!)
 
             // TODO 3: Process the image using the trained model, sort and pick out the top results
+            val outputs = flowerModel.process(tfImage)
+                .probabilityAsCategoryList.apply {
+                    sortByDescending { it.score }
+                }.take(MAX_RESULT_DISPLAY)
 
             // TODO 4: Converting the top probability items into a list of recognitions
+            for (output in outputs) {
+                items.add(Recognition(output.label, output.score))
+            }
 
             // START - Placeholder code at the start of the codelab. Comment this block of code out.
-            for (i in 0 until MAX_RESULT_DISPLAY){
-                items.add(Recognition("Fake label $i", Random.nextFloat()))
-            }
-            // END - Placeholder code at the start of the codelab. Comment this block of code out.
+            // The following fake code has been commented out and replaced with real model inference
+            // for (i in 0 until MAX_RESULT_DISPLAY){
+            //     items.add(Recognition("Fake label $i", Random.nextFloat()))
+            // }
+            // END - Placeholder code at the start of the codelab.
 
             // Return the result
             listener(items.toList())
 
-            // Close the image,this tells CameraX to feed the next image to the analyzer
+            // Close the image, this tells CameraX to feed the next image to the analyzer
             imageProxy.close()
         }
 
@@ -251,7 +260,7 @@ class MainActivity : AppCompatActivity() {
             // Initialise Buffer
             if (!::bitmapBuffer.isInitialized) {
                 // The image rotation and RGB image buffer are initialized only once
-                Log.d(TAG, "Initalise toBitmap()")
+                Log.d(TAG, "Initialise toBitmap()")
                 rotationMatrix = Matrix()
                 rotationMatrix.postRotate(imageProxy.imageInfo.rotationDegrees.toFloat())
                 bitmapBuffer = Bitmap.createBitmap(
