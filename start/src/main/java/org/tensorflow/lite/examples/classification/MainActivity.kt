@@ -41,11 +41,12 @@ import androidx.lifecycle.Observer
 import androidx.recyclerview.widget.RecyclerView
 import org.tensorflow.lite.examples.classification.ui.RecognitionAdapter
 import org.tensorflow.lite.examples.classification.util.YuvToRgbConverter
+import org.tensorflow.lite.examples.classification.tflite.FlowerModel
 import org.tensorflow.lite.examples.classification.viewmodel.Recognition
 import org.tensorflow.lite.examples.classification.viewmodel.RecognitionListViewModel
 import org.tensorflow.lite.support.image.TensorImage
-import org.tensorflow.lite.examples.classification.ml.FlowerModel
 import java.util.concurrent.Executors
+import kotlin.random.Random
 
 // Constants
 private const val MAX_RESULT_DISPLAY = 3 // Maximum number of results displayed
@@ -75,7 +76,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<PreviewView>(R.id.viewFinder) // Display the preview image from Camera
     }
 
-    // Contains the recognition result. Since it is a viewModel, it will survive screen rotations
+    // Contains the recognition result. Since  it is a viewModel, it will survive screen rotations
     private val recogViewModel: RecognitionListViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -208,17 +209,17 @@ class MainActivity : AppCompatActivity() {
         ImageAnalysis.Analyzer {
 
         // TODO 1: Add class variable TensorFlow Lite Model
-        // Initializing the flowerModel
         private val flowerModel = FlowerModel.newInstance(ctx)
 
-        // TODO 6. Optional GPU acceleration (optional - can be added later)
+        // TODO 6. Optional GPU acceleration
+
 
         override fun analyze(imageProxy: ImageProxy) {
 
             val items = mutableListOf<Recognition>()
 
             // TODO 2: Convert Image to Bitmap then to TensorImage
-            val tfImage = TensorImage.fromBitmap(toBitmap(imageProxy)!!)
+            val tfImage = TensorImage.fromBitmap(toBitmap(imageProxy))
 
             // TODO 3: Process the image using the trained model, sort and pick out the top results
             val outputs = flowerModel.process(tfImage)
@@ -232,16 +233,17 @@ class MainActivity : AppCompatActivity() {
             }
 
             // START - Placeholder code at the start of the codelab. Comment this block of code out.
-            // The following fake code has been commented out and replaced with real model inference
-            // for (i in 0 until MAX_RESULT_DISPLAY){
-            //     items.add(Recognition("Fake label $i", Random.nextFloat()))
-            // }
-            // END - Placeholder code at the start of the codelab.
+            /*
+            for (i in 0 until MAX_RESULT_DISPLAY){
+                items.add(Recognition("Fake label $i", Random.nextFloat()))
+            }
+            */
+            // END - Placeholder code at the start of the codelab. Comment this block of code out.
 
             // Return the result
             listener(items.toList())
 
-            // Close the image, this tells CameraX to feed the next image to the analyzer
+            // Close the image,this tells CameraX to feed the next image to the analyzer
             imageProxy.close()
         }
 
@@ -260,7 +262,7 @@ class MainActivity : AppCompatActivity() {
             // Initialise Buffer
             if (!::bitmapBuffer.isInitialized) {
                 // The image rotation and RGB image buffer are initialized only once
-                Log.d(TAG, "Initialise toBitmap()")
+                Log.d(TAG, "Initalise toBitmap()")
                 rotationMatrix = Matrix()
                 rotationMatrix.postRotate(imageProxy.imageInfo.rotationDegrees.toFloat())
                 bitmapBuffer = Bitmap.createBitmap(
